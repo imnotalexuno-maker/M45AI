@@ -14,7 +14,11 @@ const logger = pino({ level: 'silent' })
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('auth')
-  const { version } = await fetchLatestBaileysVersion()
+  const { version, isLatest, error } = await fetchLatestBaileysVersion()
+  console.log(
+    `Version de WhatsApp Web: ${version.join('.')}` +
+      (isLatest ? ' (actualizada)' : ` (NO se pudo actualizar${error ? ': ' + error.message : ''})`)
+  )
 
   const sock = makeWASocket({
     version,
@@ -22,6 +26,8 @@ async function start() {
     logger,
     printQRInTerminal: false,
     browser: ['PleyadesAI', 'Chrome', '1.0.0'],
+    connectTimeoutMs: 60_000,
+    keepAliveIntervalMs: 30_000,
   })
 
   const registered = sock.authState.creds.registered
@@ -55,6 +61,7 @@ async function start() {
     if (connection === 'open') console.log('Bot conectado ✅')
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode
+      console.log(`Motivo del cierre: ${lastDisconnect?.error?.message || 'desconocido'}`)
       if (code === DisconnectReason.loggedOut) {
         console.log('Sesion cerrada. Borra la carpeta auth/ y vuelve a vincular.')
         process.exit(1)
