@@ -96,20 +96,34 @@ async function start() {
   })
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return
+    // 'notify' = mensajes nuevos; 'append' llega cuando escribes desde el mismo
+    // numero del bot (se filtra por antiguedad para no repetir historial).
+    if (type !== 'notify' && type !== 'append') return
     for (const msg of messages) {
-      if (!msg.message || msg.key.fromMe) continue
+      if (!msg.message) continue
+
+      // Solo chats privados: se ignoran grupos, estados, canales y difusiones
+      const jid = msg.key.remoteJid || ''
+      if (!jid.endsWith('@s.whatsapp.net') && !jid.endsWith('@lid')) continue
+
+      // Ignora mensajes viejos (historial al conectar)
+      const ts = Number(msg.messageTimestamp || 0)
+      if (ts && Date.now() / 1000 - ts > 30) continue
 
       const text =
         msg.message.conversation ||
         msg.message.extendedTextMessage?.text ||
         ''
+      if (process.env.DEBUG) {
+        console.log(`[msg] de=${jid} fromMe=${msg.key.fromMe} tipo=${type} texto="${text}"`)
+      }
       if (!text.startsWith(prefix)) continue
 
       const [name] = text.slice(prefix.length).trim().split(/\s+/)
       const command = commandMap.get(name.toLowerCase())
       if (!command) continue
 
+      console.log(`Comando /${name} en ${jid}`)
       try {
         const reply = await command.run({ sock, msg, text })
         if (reply) {
