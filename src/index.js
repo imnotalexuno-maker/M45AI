@@ -110,27 +110,42 @@ async function start() {
       const ts = Number(msg.messageTimestamp || 0)
       if (ts && Date.now() / 1000 - ts > 30) continue
 
-      const text =
+      // Texto sin caracteres invisibles que algunos teclados agregan
+      const text = (
         msg.message.conversation ||
         msg.message.extendedTextMessage?.text ||
         ''
+      )
+        .replace(/[​-‏‪-‮⁠﻿]/g, '')
+        .trim()
       if (process.env.DEBUG) {
         console.log(`[msg] de=${jid} fromMe=${msg.key.fromMe} tipo=${type} texto="${text}"`)
       }
-      if (!text.startsWith(prefix)) continue
+      if (!text.startsWith(prefix)) {
+        if (process.env.DEBUG) console.log(`[skip] no empieza con el prefijo "${prefix}"`)
+        continue
+      }
 
       const [name] = text.slice(prefix.length).trim().split(/\s+/)
       const command = commandMap.get(name.toLowerCase())
-      if (!command) continue
+      if (!command) {
+        if (process.env.DEBUG) console.log(`[skip] comando desconocido: "${name}"`)
+        continue
+      }
 
-      console.log(`Comando /${name} en ${jid}`)
+      // Si el contacto viene como @lid y hay numero real disponible, responde a ese
+      const target =
+        jid.endsWith('@lid') && msg.key.remoteJidAlt ? msg.key.remoteJidAlt : jid
+
+      console.log(`Comando ${prefix}${name} en ${jid}`)
       try {
         const reply = await command.run({ sock, msg, text })
         if (reply) {
-          await sock.sendMessage(msg.key.remoteJid, { text: reply }, { quoted: msg })
+          await sock.sendMessage(target, { text: reply }, { quoted: msg })
+          console.log(`Respondido a ${target}`)
         }
       } catch (err) {
-        console.error(`Error en /${name}:`, err.message)
+        console.error(`Error en ${prefix}${name}:`, err.message)
       }
     }
   })
