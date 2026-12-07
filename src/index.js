@@ -1,6 +1,7 @@
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
+  Browsers,
   fetchLatestBaileysVersion,
 } from '@whiskeysockets/baileys'
 import pino from 'pino'
@@ -42,7 +43,8 @@ async function start() {
     auth: state,
     logger,
     printQRInTerminal: false,
-    browser: ['PleyadesAI', 'Chrome', '1.0.0'],
+    // Valor recomendado por Baileys para vincular con codigo de emparejamiento
+    browser: Browsers.ubuntu('Chrome'),
     connectTimeoutMs: 60_000,
     keepAliveIntervalMs: 30_000,
   })
