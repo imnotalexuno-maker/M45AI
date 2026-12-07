@@ -1,0 +1,14 @@
+# Dependencias
+node_modules/
+
+# Sesion de WhatsApp (NUNCA subir: da acceso a la cuenta)
+auth/
+session/
+
+# Claves y configuracion local
+.env
+*.env.local
+
+# Logs
+*.log
+npm-debug.log*
