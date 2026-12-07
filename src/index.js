@@ -7,7 +7,9 @@ import pino from 'pino'
 import { commandMap } from './commands/index.js'
 
 const prefix = process.env.PREFIX || '/'
-const phoneNumber = (process.env.PHONE_NUMBER || '').replace(/\D/g, '')
+let phoneNumber = (process.env.PHONE_NUMBER || '').replace(/\D/g, '')
+// Mexico: WhatsApp usa 52 + 10 digitos. Si viene como 521 + 10 digitos, quitamos el 1.
+if (/^521\d{10}$/.test(phoneNumber)) phoneNumber = '52' + phoneNumber.slice(3)
 const logger = pino({ level: 'silent' })
 
 async function start() {
@@ -22,16 +24,28 @@ async function start() {
     browser: ['PleyadesAI', 'Chrome', '1.0.0'],
   })
 
-  // Primera vez: vincular con codigo de emparejamiento (sin QR)
-  if (!sock.authState.creds.registered) {
+  const registered = sock.authState.creds.registered
+
+  // Primera vez: vincular con codigo de emparejamiento (sin QR).
+  // Se pide UN solo codigo por ejecucion: si se pidieran varios, solo el
+  // ultimo seria valido y el de la pantalla fallaria con "No se pudo vincular".
+  if (!registered) {
     if (!phoneNumber) {
       console.error('Falta PHONE_NUMBER en el archivo .env')
       process.exit(1)
     }
+    console.log(`Vinculando el numero: ${phoneNumber}`)
     setTimeout(async () => {
-      const code = await sock.requestPairingCode(phoneNumber)
-      console.log(`\nCodigo de emparejamiento: ${code}`)
-      console.log('WhatsApp > Dispositivos vinculados > Vincular con numero de telefono\n')
+      try {
+        const raw = await sock.requestPairingCode(phoneNumber)
+        const code = raw.match(/.{1,4}/g).join('-')
+        console.log(`\nCodigo de emparejamiento: ${code}`)
+        console.log('Escribelo en WhatsApp en menos de 1 minuto:')
+        console.log('Dispositivos vinculados > Vincular con numero de telefono\n')
+      } catch (err) {
+        console.error('No se pudo pedir el codigo:', err.message)
+        process.exit(1)
+      }
     }, 3000)
   }
 
@@ -43,10 +57,15 @@ async function start() {
       const code = lastDisconnect?.error?.output?.statusCode
       if (code === DisconnectReason.loggedOut) {
         console.log('Sesion cerrada. Borra la carpeta auth/ y vuelve a vincular.')
-      } else {
-        console.log('Conexion perdida, reconectando...')
-        start()
+        process.exit(1)
       }
+      // 515 = reinicio normal justo despues de vincular
+      if (!registered && code !== DisconnectReason.restartRequired) {
+        console.log(`Vinculacion fallida (codigo ${code}). Borra auth/ y ejecuta npm start otra vez.`)
+        process.exit(1)
+      }
+      console.log(`Conexion cerrada (codigo ${code}), reconectando...`)
+      setTimeout(start, 2000)
     }
   })
 

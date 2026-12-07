@@ -24,7 +24,7 @@ if [ -f .env ]; then
   echo ".env ya existe, no lo toco."
 else
   cp .env.example .env
-  read -r -p "Numero del bot con codigo de pais, solo digitos (ej. 521XXXXXXXXXX): " numero
+  read -r -p "Numero del bot con codigo de pais, solo digitos (Mexico: 52 + 10 digitos): " numero
   numero=$(echo "$numero" | tr -cd '0-9')
   if [ -z "$numero" ]; then
     echo "No escribiste numero. Edita .env a mano (nano .env) antes de iniciar."
