@@ -7,9 +7,10 @@ import pino from 'pino'
 import { commandMap } from './commands/index.js'
 
 const prefix = process.env.PREFIX || '/'
-let phoneNumber = (process.env.PHONE_NUMBER || '').replace(/\D/g, '')
-// Mexico: WhatsApp usa 52 + 10 digitos. Si viene como 521 + 10 digitos, quitamos el 1.
-if (/^521\d{10}$/.test(phoneNumber)) phoneNumber = '52' + phoneNumber.slice(3)
+// Se usa el numero EXACTAMENTE como esta en .env (solo digitos).
+// Para Mexico algunas cuentas se registraron como 52 + 10 digitos y otras como
+// 521 + 10 digitos; WhatsApp rechaza el codigo si no coincide con la cuenta.
+const phoneNumber = (process.env.PHONE_NUMBER || '').replace(/\D/g, '')
 const logger = pino({ level: 'silent' })
 
 async function start() {
