@@ -4,6 +4,7 @@ import makeWASocket, {
   fetchLatestBaileysVersion,
 } from '@whiskeysockets/baileys'
 import pino from 'pino'
+import fs from 'node:fs'
 import { commandMap } from './commands/index.js'
 
 const prefix = process.env.PREFIX || '/'
@@ -14,6 +15,21 @@ const phoneNumber = (process.env.PHONE_NUMBER || '').replace(/\D/g, '')
 const logger = pino({ level: 'silent' })
 
 async function start() {
+  // Si quedo una sesion a medias de un intento fallido, se borra: reusarla
+  // hace que WhatsApp responda "Connection Failure" (401) al instante.
+  try {
+    const credsPath = 'auth/creds.json'
+    if (fs.existsSync(credsPath)) {
+      const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8'))
+      if (!creds.registered) {
+        fs.rmSync('auth', { recursive: true, force: true })
+        console.log('Sesion incompleta anterior borrada.')
+      }
+    }
+  } catch {
+    fs.rmSync('auth', { recursive: true, force: true })
+  }
+
   const { state, saveCreds } = await useMultiFileAuthState('auth')
   const { version, isLatest, error } = await fetchLatestBaileysVersion()
   console.log(
