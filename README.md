@@ -12,6 +12,21 @@ M45 es el codigo de las Pleyades en el catalogo Messier.
 
 ## Instalacion en Termux
 
+Instala Termux desde F-Droid (la version de Play Store esta desactualizada). Luego pega esto:
+
+```bash
+pkg install -y git && git clone https://github.com/imnotalexuno-maker/M45AI.git && cd M45AI && bash install.sh
+```
+
+El instalador hace todo: actualiza Termux, instala Node.js y Git, instala las dependencias y te pide tu numero para crear el `.env`. Al terminar:
+
+```bash
+npm start
+```
+
+<details>
+<summary>Instalacion manual (si prefieres paso a paso)</summary>
+
 ```bash
 pkg update && pkg upgrade
 pkg install nodejs git
@@ -22,6 +37,10 @@ cp .env.example .env
 nano .env        # escribe tu PHONE_NUMBER
 npm start
 ```
+
+</details>
+
+Para que el bot siga vivo con la pantalla apagada, usa `termux-wake-lock` y quita el ahorro de bateria a Termux.
 
 La primera vez aparece un **codigo de emparejamiento** en la terminal.
 En WhatsApp: *Dispositivos vinculados > Vincular con numero de telefono* y escribe el codigo.
